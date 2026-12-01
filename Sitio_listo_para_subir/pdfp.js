@@ -43,7 +43,7 @@ async function planImage(page,hits){
   });
   return {url:c.toDataURL('image/jpeg',0.88),w:c.width,h:c.height};
 }
-const T=s=>String(s==null?'':s);
+const T=s=>{s=String(s==null?'':s);return window.I18N?window.I18N.tx(s):s};
 const fq=q=>q==null||q===''?'':(Math.round(q*1000)/1000).toString().replace('.',',');
 
 async function make(rowsIn,opt){
@@ -101,12 +101,12 @@ async function make(rowsIn,opt){
   const stop=opt.stop||'';
   const head=(t2)=>{
     doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(27,33,48);
-    doc.text('Parada técnica · '+T(M.short||M.name)+(stop?' · '+stop:''),MX,10);
+    doc.text(T('Parada técnica · ')+T(M.short||M.name)+(stop?' · '+stop:''),MX,10);
     doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(98,107,125);
     doc.text(new Date().toLocaleDateString('es-ES'),PW-MX,10,{align:'right'});
     doc.setDrawColor(200);doc.line(MX,12.5,PW-MX,12.5);
     doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(27,33,48);
-    const tl=doc.splitTextToSize(t2,PW-2*MX);doc.text(tl.slice(0,2),MX,18);
+    const tl=doc.splitTextToSize(T(t2),PW-2*MX);doc.text(tl.slice(0,2),MX,18);
     return tl.length>1?24:20;
   };
   const sheetPage=[],links=[];let first=true;
@@ -122,11 +122,11 @@ async function make(rowsIn,opt){
         const x=MX+(w-w2)/2;
         doc.addImage(img.url,'JPEG',x,y,w2,h,undefined,'FAST');doc.setDrawColor(180);doc.rect(x,y,w2,h);
         y+=h+5;
-      }else{doc.setFontSize(9);doc.setTextColor(150,0,0);doc.text('No se pudo cargar el plano',MX,y+5);y+=10}
+      }else{doc.setFontSize(9);doc.setTextColor(150,0,0);doc.text(T('No se pudo cargar el plano'),MX,y+5);y+=10}
       doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(27,33,48);
       const t='Plano pág. '+s.page+' · Subgrupo de la hoja anterior: '+s.subTitle+(s.num!=null?' (nº '+s.num+(s.hits.length?', rodeado en rojo':'')+')':'');
-      doc.text(doc.splitTextToSize(t,PW-2*MX),MX,y);
-      if(s.lost&&s.num!=null){doc.setTextColor(150,0,0);doc.text('Nº '+s.num+' no localizado automáticamente en este plano: buscarlo a mano.',MX,y+10)}
+      doc.text(doc.splitTextToSize(T(t),PW-2*MX),MX,y);
+      if(s.lost&&s.num!=null){doc.setTextColor(150,0,0);doc.text(T('Nº '+s.num+' no localizado automáticamente en este plano: buscarlo a mano.'),MX,y+10)}
       continue;
     }
     if(s.page!=null){
@@ -138,31 +138,31 @@ async function make(rowsIn,opt){
         doc.addImage(img.url,'JPEG',x,y,w2,h,undefined,'FAST');
         doc.setDrawColor(180);doc.rect(x,y,w2,h);
         doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(98,107,125);
-        doc.text('Plano pág. '+s.page+' · '+(hits.length?' · números a cambiar rodeados en rojo':''),MX,y+h+4);
+        doc.text(T('Plano pág. '+s.page+' · '+(hits.length?' · números a cambiar rodeados en rojo':'')),MX,y+h+4);
         y+=h+8;
-      }else{doc.setFontSize(9);doc.setTextColor(150,0,0);doc.text('No se pudo cargar el plano',MX,y+5);y+=10}
+      }else{doc.setFontSize(9);doc.setTextColor(150,0,0);doc.text(T('No se pudo cargar el plano'),MX,y+5);y+=10}
     }
     const body=s.items.map(it=>{
       const n=it.r.n,e=it.r.e;
       const where=it.pl.mark!=null&&it.pl.mark!==n.id?' (en el plano: conjunto nº '+N[it.pl.mark].pos+')':'';
-      const note=(it.lost&&s.page!=null?'Nº no localizado en el plano: buscarlo a mano. ':'')+T(e.note);
+      const note=T((it.lost&&s.page!=null?'Nº no localizado en el plano: buscarlo a mano. ':'')+(e.note||''));
       return [T(it.num),T(e.code||n.code),T(e.desc||n.desc)+where,fq(e.qty!=null?e.qty:n.qty),T(e.m||'X'),note,''];
     });
     doc.autoTable({
       startY:y,margin:{left:MX,right:MX,top:16,bottom:12},theme:'grid',
-      head:[['Nº','Código','Descripción','Cant.','Marca','Nota','OK']],body,
+      head:[['Nº','Código','Descripción','Cant.','Marca','Nota','OK'].map(T)],body,
       styles:{font:'helvetica',fontSize:8.5,cellPadding:1.6,textColor:[27,33,48],lineColor:[200,205,214],lineWidth:0.2,valign:'middle'},
       headStyles:{fillColor:[27,33,48],textColor:255,fontStyle:'bold'},
       columnStyles:{0:{cellWidth:14,fontStyle:'bold',halign:'center'},1:{cellWidth:34,font:'courier',fontSize:8},2:{cellWidth:'auto'},3:{cellWidth:12,halign:'center'},4:{cellWidth:13,halign:'center'},5:{cellWidth:38,fontSize:7.5},6:{cellWidth:11,halign:'center'}},
       rowPageBreak:'avoid',
       didDrawCell:d=>{if(d.section==='body'&&d.column.index===6){const sz=4.5;doc.setDrawColor(27,33,48);doc.setLineWidth(0.3);doc.rect(d.cell.x+(d.cell.width-sz)/2,d.cell.y+(d.cell.height-sz)/2,sz,sz)}},
-      didDrawPage:d=>{if(doc.getNumberOfPages()!==sheetPage[i]){doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(98,107,125);doc.text(T(s.title)+' (continuación)',MX,11)}}
+      didDrawPage:d=>{if(doc.getNumberOfPages()!==sheetPage[i]){doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(98,107,125);doc.text(T(s.title+' (continuación)'),MX,11)}}
     });
   }
   const sheetEnd=doc.getNumberOfPages();
   // 5) numeración de hojas
   const tot=sheetEnd;
-  for(let p=1;p<=tot;p++){doc.setPage(p);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(98,107,125);doc.text('Hoja '+p+' de '+tot,PW-MX,PH-6,{align:'right'})}
+  for(let p=1;p<=tot;p++){doc.setPage(p);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(98,107,125);doc.text(T('Hoja '+p+' de '+tot),PW-MX,PH-6,{align:'right'})}
   const nm='parada_'+T(M.short||M.id).replace(/\W+/g,'_')+(stop?'_'+stop.replace(/\W+/g,'_'):'')+'.pdf';
   doc.save(nm);
   toast('PDF generado: '+rows.length+' elementos en '+seq.length+' hoja'+(seq.length===1?'':'s')+(notFound?' · '+notFound+' números no localizados automáticamente (se avisa en la nota)':'')+(nAuto?' · '+nAuto+' sugeridas sin confirmar no incluidas':'')+(ocr?'':' · sin detección de números (falta num_'+M.id+'.json)'),9000);
